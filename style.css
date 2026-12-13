@@ -100,7 +100,13 @@ dialog::backdrop{background:#09051b66;backdrop-filter:blur(5px)}
 dialog[open]{animation:open .28s ease-out}
 #card[open]{animation:unfold .6s cubic-bezier(.2,.8,.24,1)}
 @keyframes open{from{opacity:0;transform:translateY(1rem)}}
-@keyframes unfold{from{opacity:0;transform:perspective(640px) translate(10%,20%) rotateX(-72deg) scale(.43)}to{opacity:1;transform:perspective(640px) rotateX(0)}}
+#card[open]::after{content:"";pointer-events:none;position:absolute;inset:0;opacity:0;background:linear-gradient(transparent 10%,#08031c88 49.7%,#ffe1f788 50%,transparent 88%);animation:crease .61s ease-out}
+@keyframes crease{0%,35%{opacity:.95}100%{opacity:0}}
+@keyframes unfold{
+ 0%{opacity:0;clip-path:inset(35% 8% round 1rem);transform:perspective(640px) translate(20%,20%) rotateX(-66deg) scale(.52)}
+ 40%{opacity:1;clip-path:inset(23% 0 round 1.6rem)}
+ 100%{clip-path:inset(0 round 1.6rem);transform:perspective(640px) rotateX(0)}
+}
 .quiet.close{position:absolute;right:1rem;top:1rem}
 .decoration{font-size:1.85rem;color:var(--pink);line-height:1;margin:0 auto 1rem}
 dialog h2{font:600 2rem/1.15 Cormorant,serif;color:#fff5f8}
@@ -210,5 +216,35 @@ textarea:focus,input:focus{border-color:var(--pink)}
   .swatch{width:1.65rem;height:1.65rem}
 }
 @media(prefers-reduced-motion:reduce){
-  *{animation:none!important;transition:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+#flowers{mask-image:linear-gradient(transparent,#000 3.6%,#000 96%,transparent)}
+@media(min-width:821px) and (max-width:975px){
+ .extended{display:none}
+}
+@media(min-width:701px) and (max-width:820px){
+ :root{--top:max(12.2rem,19.6svh)}
+}
+@media(max-width:700px) and (min-height:761px){
+ :root{--top:max(10.75rem,21.4svh)}
+}
+@media(min-width:701px) and (max-height:570px){
+ main{min-height:355px}
+ :root{--top:5.5rem;--dock:6.65rem;--bottom:.55rem}
+ h1{top:.8rem}
+ .name{font-size:2.87rem}
+ .dedication{font-size:.75rem;letter-spacing:.15em}
+ .extended{display:none}
+ #dock{max-width:43rem;gap:1rem;padding:.33rem .95rem .5rem}
+ #dock h2{font-size:.875rem}
+ .row{height:1.72rem;margin-bottom:.22rem}
+ #species button,#palettes{height:3.79rem}
+ #species img{height:2.16rem}
+ #palettes button{gap:.39rem;min-width:3rem}
+ .swatch{height:1.66rem;width:1.66rem}
+ .choices button{font-size:.78rem}
+ #hint{font-size:.75rem;bottom:-.55rem}
+ #note{top:40%;left:76%;right:auto;transform:translateX(-50%)}
+ .letter{width:4.32rem;height:3rem}
+ #flowers{top:-3%;height:100%}
 }

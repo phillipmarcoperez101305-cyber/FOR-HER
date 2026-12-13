@@ -93,8 +93,8 @@ export function botanicalMaterial(){
         float vein=sin((x+.04*sin(5.*v+2.*x)+.012*cos(24.*x))*64.) * sin(8.*x+v);
         c*=vec3(.89,.76,.81)+.26*angle+.105*fill+.025*vein;
         c+=tint*(.17*rim+.085*pow(spec,14.));
-        float edge=min(min(u,1.-u),1.-v);
-        c+=vec3(1.,.92,.84)*(.26*exp(-edge*78.)+.055*rim)*smoothstep(.22,.88,v);
+        float edge=max(0.,min(min(u,1.-u),1.-v));
+        c+=vec3(1.,.92,.84)*(.19*exp(-edge*58.)+.055*rim)*smoothstep(.22,.88,v);
         if(kind>1.5 && kind<2.5){
           vec2 s=vec2(u*14.,v*19.);
           float r=hash(floor(s));
@@ -138,7 +138,7 @@ function rose(form,base,random){
       const lipColor=mix(tipColor,white,.26*r+.08);
       const body=mix(shadow,base,.83+.18*random());
       const wave=(random()-.5)*.11*r;
-      form.grid(row<6?23:15,14,1,(u,t)=>{
+      form.grid(row<4?22:row<6?17:11,row<5?13:9,1,(u,t)=>{
         const x=u*2-1, edge=x*x;
         const roll=pow(t,5);
         const lobe=1-.41*edge-.12*pow(x,6)+.12*cos(x*5+phase);
@@ -167,7 +167,7 @@ function lily(form,base,random){
     const top=i%2;
     const a=offset+i*PI/3, phase=random()*TAU;
     const len=(top?.94:1.04)+random()*.08,w=(top?.384:.307)+random()*.03;
-    form.grid(24,30,2,(u,t)=>{
+    form.grid(20,22,2,(u,t)=>{
       const x=2*u-1, r=len*(.03+pow(t,1.21))*(1-.06*x*x);
       const y=w*x*pow(max(.00001,sin(PI*pow(t,1.25))),.79)+.037*sin(5*t+phase)*t;
       const z=-.13+.77*sin(t*2.47)-.22*pow(t,6)+.12*top*t
@@ -193,7 +193,7 @@ function cosmos(form,base,random){
   for(let i=0;i<9;i++){
     const a=i*TAU/9, phase=random()*TAU, l=.9+.13*random();
     const outer=mix(base,white,.12+random()*.34);
-    form.grid(22,15,3,(u,t)=>{
+    form.grid(18,12,3,(u,t)=>{
       const x=u*2-1;
       const r=.077+(l-.055)*t-.09*pow(t,5)*x*x+.028*pow(t,5)*cos(3*PI*x+.4);
       const y=.349*x*pow(sin(pow(t,.97)*2.27),.8);
@@ -253,7 +253,7 @@ function leaf(f,root,tip,w,roll,color){
   const delta=tip.clone().sub(root), len=delta.length(),dir=delta.clone().normalize();
   const side=V(dir.y,-dir.x,.02).normalize().applyAxisAngle(dir,roll);
   const up=V(0,0,0).crossVectors(side,dir);
-  f.grid(10,15,4,(u,t)=>{
+  f.grid(8,12,4,(u,t)=>{
     const x=2*u-1,curve=sin(PI*t),width=w*x*pow(max(.00001,sin(PI*pow(t,.85))),.85);
     const height=len*(.14*curve-.13*abs(x)*curve*w+.029*x*t);
     const p=root.clone().addScaledVector(delta,t).addScaledVector(side,width).addScaledVector(up,height);
@@ -283,7 +283,7 @@ export function plant(material,type,i,palette){
   f.bead(bottom.getPoint(0),.044,.025,.044,rgb('abe48b'));
   const d=x>=0?1:-1;
   leaf(f,base.clone().lerp(neck,.32),V(x*.68+d*(1+sin(i)*.23),y*.48-.24,z*.58-.43),.26,sin(i)*.55,rgb(leafShades[i%6]));
-  leaf(f,base.clone().lerp(neck,.51),V(x-d*.93,y+.22,z-.69),.31,.8*cos(i),rgb(leafShades[(i+2)%6]));
+  leaf(f,base.clone().lerp(neck,.51),V(x-d*.93,y+.22,z-.84),.31,.8*cos(i),rgb(leafShades[(i+2)%6]));
   const stem=f.build(material);
   // Anchor the group at the knot so growth and breeze never detach flowers.
   const group=new T.Group();
@@ -356,7 +356,7 @@ export function ribbon(material,palette){
   const f=new Form(),base=rgb(palette.bow),light=mix(base,white,.4),dark=mul(mix(base,[.56,.02,.20],.41),.76);
   // Satin strips fold over themselves. The cross section rotates on each
   // curve to carry the highlight from one edge of the ribbon to the other.
-  function strip(points,style,twist){
+  function strip(points,twist){
     const path=new T.CatmullRomCurve3(points);
     let p,tangent,side,n,w,shade;
     f.grid(14,64,5,(u,t)=>{
@@ -364,13 +364,13 @@ export function ribbon(material,palette){
         p=path.getPoint(t);tangent=path.getTangent(t);
         const [width,angle,value]=twist(t);
         w=width;shade=value;
-        const vec=style==='loop'?V(0,1,-.08):V(1,0,0);
+        const vec=V(1,0,0);
         side=vec.addScaledVector(tangent,-vec.dot(tangent)).normalize().applyAxisAngle(tangent,angle);
         n=V(0,0,0).crossVectors(tangent,side);
       }
       const x=2*u-1;
       const pos=p.clone().addScaledVector(side,w*x).addScaledVector(n,w*(.22*x*x+.038*cos(6*x+4*t)));
-      if(style==='tail'&&t>.875)pos.addScaledVector(tangent,pow((t-.875)*8,2)*(.16*abs(x)-.07));
+      if(t>.875)pos.addScaledVector(tangent,pow((t-.875)*8,2)*(.16*abs(x)-.07));
       const col=shade<.5?mix(dark,base,shade*2):mix(base,light,(shade-.5)*2);
       return [pos,mul(col,.99+.058*cos(x*5+.7))];
     })
@@ -378,15 +378,15 @@ export function ribbon(material,palette){
   for(const d of [-1,1]){
     const a=d===1?1.04:.98;
     const P=(x,y,z)=>V(d*x*a,knot+y*a,z);
-    strip([P(.04,0,.34),P(.38,-.27,.41),P(.72,-.73,.34),P(1.16,-.84,.28),P(1.46,-1.03,.21),P(1.55,-1.35+d*.12,.24)],'tail',t=>[.138+t*.075,.18+1.02*sin(7.4*t+d*.51),.53+.26*sin(8*t-1)]);
+    strip([P(.04,0,.34),P(.38,-.27,.41),P(.72,-.73,.34),P(1.16,-.84,.28),P(1.46,-1.03,.21),P(1.55,-1.35+d*.12,.24)],t=>[.138+t*.075,.18+1.02*sin(7.4*t+d*.51),.53+.26*sin(8*t-1)]);
     f.grid(18,56,5,(u,t)=>{
       const v=2*u-1,a=t*TAU;
       const arc=pow(sin(t*PI),.92);
-      const w=.09+.19*arc;
-      const x=.05+1.13*arc+.044*v*arc;
-      const y=.20*arc+.20*sin(a)+w*v+.024*v*v*arc;
-      const z=.43-.275*sin(a)-.108*arc +.067*v*v+.02*sin(v*6)*arc+.12*v*cos(a);
-      const color=t<.49?mix(dark,base,.16+.6*cos(a)*cos(a)):mix(base,light,.42+.28*sin(3*a)+.14*v);
+      const w=.10+.16*arc;
+      const x=.05+1.13*arc+.036*v*arc-.082*v*v*arc;
+      const y=.235*arc+.226*sin(a)+w*v+.024*v*v*arc;
+      const z=.57-.22*sin(a)-.036*arc +.053*v*v+.033*sin(v*5)*arc+.083*v*cos(a);
+      const color=t<.49?mix(dark,base,.08+.46*cos(a)*cos(a)):mix(base,light,.41+.25*sin(3*a)+.12*v);
       return [P(x,y,z),mul(color,.96+.06*cos(v*5))];
     });
   }
@@ -396,8 +396,76 @@ export function ribbon(material,palette){
   });
   f.grid(20,20,5,(u,v)=>{
     const a=v*TAU,x=u*2-1,r=.206+.019*cos(5*x)-.017*x*x;
-    return [V(x*.181+.07*cos(a)*r,knot+r*cos(a),.477+r*sin(a)),mix(base,light,.35+.25*cos(x*4))];
+    return [V(x*.181+.07*cos(a)*r,knot+r*cos(a),.57+r*sin(a)),mix(base,light,.35+.25*cos(x*4))];
   });
-  f.bead(V(0,knot,.479),.177,.194,.194,base,14);
+  f.bead(V(0,knot,.57),.177,.194,.194,base,14);
   return f.build(material);
+}
+
+// Small depth-tested lights share each bloom's local frame. They stay on the
+// rim when a flower sways and disappear behind petals as the bouquet turns.
+export function haloMaterial(){
+  return new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{clock:{value:0}},
+    vertexShader:`
+      attribute vec4 light;
+      attribute vec3 hue;
+      varying vec2 coords;
+      varying vec3 tint;
+      varying vec2 intensity;
+      uniform float clock;
+      void main(){
+        coords=uv*2.-1.;
+        tint=hue;
+        intensity=vec2(light.y*(.85+.15*sin(clock*1.7+light.z)),light.w);
+        vec4 view=modelViewMatrix*vec4(position,1.);
+        view.xy+=coords*light.x*length(modelViewMatrix[0].xyz);
+        gl_Position=projectionMatrix*view;
+      }`,
+    fragmentShader:`
+      varying vec2 coords,intensity;
+      varying vec3 tint;
+      void main(){
+        float r=length(coords);
+        float bloom=pow(max(0.,1.-r),2.7);
+        float glint=0.;
+        if(intensity.y>0.){
+          vec2 a=abs(coords)*vec2(1.25,1.);
+          glint=exp(-13.*r)+.7*exp(-abs(a.x*a.y)*219.-4.4*r);
+        }
+        gl_FragColor=vec4(tint+glint*.45,intensity.x*(bloom+glint));
+      }`
+  });
+}
+
+export function petalLights(material,type,index,palette){
+  const data=[],tint=[],coords=[],position=[],indices=[];
+  const random=rng(222+index*17);
+  const hue=type==='lily'?[1,.62,.29]:rgb(palette.glow);
+  function light(p,r,opacity,star=0,color=hue){
+    const start=position.length/3,phase=random()*TAU;
+    for(let k=0;k<4;k++){
+      position.push(...p);coords.push(k%2,k>>1);
+      tint.push(...color);data.push(r,opacity,phase,star);
+    }
+    indices.push(start,start+1,start+2,start+2,start+1,start+3);
+  }
+  light([0,0,.07],1.94,.48);
+  for(let i=0;i<9;i++){
+    const a=TAU*i/9+index*.66;
+    light([.92*cos(a),.92*sin(a),type==='rose'?.16:.22],.69,.26);
+  }
+  for(let i=0;i<5;i++){
+    const a=i*2.4+random(),r=.55+random()*.6;
+    light([r*cos(a),r*sin(a),.39+random()*.36],.09+random()*.14,.92,1,[1,.78,.44]);
+  }
+  if(type!=='rose')light([0,0,type==='lily'?.76:.35],.63,.56,0,[1,.58,.12]);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  g.setAttribute('light',new T.Float32BufferAttribute(data,4));
+  g.setAttribute('hue',new T.Float32BufferAttribute(tint,3));
+  g.setIndex(indices);
+  return new T.Mesh(g,material);
 }

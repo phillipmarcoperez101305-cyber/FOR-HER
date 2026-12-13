@@ -8,9 +8,9 @@ Select Rose, Lily or Cosmos to plant up to 12 blooms. The undo button removes th
 
 ## Running locally
 
-Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. Use a browser that supports ES modules and WebGL 2.
+Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. Use a browser that supports ES modules. The app uses WebGL 2 when available and falls back to a software renderer with simpler lighting.
 
-GitHub Pages can serve this project directly from the root of the main branch. All paths are relative, and all libraries and fonts are included locally.
+GitHub Pages serves this project from the root of the `gh-pages` branch. Publish updates by fast-forwarding that branch to the tested commit on `main`. All paths are relative, and all libraries and fonts are included locally.
 
 ## Artwork and credits
 

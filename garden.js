@@ -1,5 +1,6 @@
 import * as T from './vendor/three.js';
-import {plant,bloom,foliage,ribbon,botanicalMaterial,palettes,knot} from './flowers.js';
+import {SoftwareRenderer} from './software.js';
+import {plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js';
 
 const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,8 +25,11 @@ export class Garden{
     this.canvas=canvas;this.angle=angle;this.pitch=0;this.onTurn=onTurn;
     this.scene=new T.Scene();this.camera=new T.OrthographicCamera(-4,4,4,-4,.1,80);
     this.camera.position.z=19;
-    this.renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-    this.material=botanicalMaterial();
+    const options={alpha:true,antialias:true,powerPreference:'high-performance'};
+    const context=canvas.getContext('webgl2',options);
+    this.renderer=context?new T.WebGLRenderer({canvas,context,...options}):new SoftwareRenderer(canvas);
+    this.frameInterval=context ? .016 : .04;
+    this.material=botanicalMaterial();this.halos=haloMaterial();
     this.world=new T.Group();this.scene.add(this.world);
     this.blooms=[];this.time=0;this.last=0;this.velocity=0;this.needsPaint=true;
     this.dust=$('fireflies').getContext('2d');
@@ -71,6 +75,7 @@ export class Garden{
     document.documentElement.style.setProperty('--glow','#'+pal.glow);
     if(this.palette!==index){
       dispose(this.world);this.world.clear();this.blooms=[];this.palette=index;
+      this.leaves=this.bow=null;
     }
     while(this.blooms.length>flowers.length){
       const old=this.blooms.pop();
@@ -80,11 +85,15 @@ export class Garden{
       if(!this.blooms[i]){
         const item=plant(this.material,type,i,pal);
         item.at=animate&&!motion.matches?this.time:-2;
-        item.base=item.head.scale.x;item.y=item.head.position.y;
+        item.base=item.head.scale.x;
+        item.head.add(petalLights(this.halos,type,i,pal));
         this.blooms.push(item);this.world.add(item.group)
       }
     });
-    if(this.leaves){this.world.remove(this.leaves,this.bow);dispose(this.leaves);dispose(this.bow)}
+    if(this.leaves){
+      this.world.remove(this.leaves,this.bow);dispose(this.leaves);dispose(this.bow);
+      this.leaves=this.bow=null;
+    }
     if(flowers.length){
       this.leaves=foliage(this.material,flowers.length);
       this.bow=ribbon(this.material,pal);
@@ -108,7 +117,7 @@ export class Garden{
       if(dx)this.velocity=.6*this.velocity+.4*dx*1000/Math.max(12,now-last.time);
       last={x:e.clientX,y:e.clientY,time:now};this.needsPaint=true;
     };
-    c.onlostpointercapture=e=>{
+    c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{
       if(e.pointerId!==this.drag)return;
       this.drag=null;
       if(motion.matches||performance.now()-last.time>90)this.velocity=0;
@@ -142,8 +151,8 @@ export class Garden{
   render(now){
     requestAnimationFrame(this.render);
     if(document.hidden)return;
-    const dt=Math.min(.07,(now-this.last)/1000);
-    if(!this.needsPaint&&(motion.matches||dt<.016))return;
+    const dt=Math.min(.15,(now-this.last)/1000);
+    if(!this.needsPaint&&(motion.matches||dt<this.frameInterval))return;
     this.last=now;this.needsPaint=false;
     if(!motion.matches)this.time+=dt;
     const t=this.time;
@@ -163,6 +172,7 @@ export class Garden{
       group.scale.setScalar(.06+.94*growth);
       head.scale.setScalar(base*(.85+.15*growth));
     });
+    this.halos.uniforms.clock.value=t;
     this.paintDust(t);
     this.renderer.render(this.scene,this.camera);
   }
