@@ -1,11 +1,14 @@
-import {Garden} from './garden.js?v=2';
-import {palettes,initial,lilies} from './flowers.js?v=2';
+import {Garden} from './garden.js?v=3';
+import {palettes,initial,lilies} from './flowers.js?v=3';
 const $=id=>document.getElementById(id), species=['rose','lily','cosmos'];
+const maxFlowers=30;
 const defaultNote="If I could tuck a little piece of this evening into your hands, it would be these flowers under a sky full of stars.\n\nI love you, Cyrell. Even on the most ordinary days, you’re my favorite part.";
 const input=new URLSearchParams(location.hash.slice(1));
 // Snapshots created before the type-drawn version keep their original look.
 let ascii=input.get('s')==='ascii'||!input.has('b');
-let stems=/^[rlc]{0,12}$/.test(input.get('b')??'-')?Array.from(input.get('b'),s=>species.find(name=>name[0]===s)):[...(ascii?lilies:initial)];
+const order=input.get('b');
+let stems=order!==null&&order.length<=maxFlowers&&/^[rlc]*$/.test(order)
+  ?Array.from(order,s=>species.find(name=>name[0]===s)):[...(ascii?lilies:initial)];
 let palette=/^[0123]$/.test(input.get('p'))?+input.get('p'):0;
 let message=input.get('m')?.trim().slice(0,500)||defaultNote;
 const startAngle= (+input.get('a')%360||0)*Math.PI/180;
@@ -36,21 +39,21 @@ function update(animate=false){
   $('asciiMode').setAttribute('aria-pressed',String(ascii));
   $('classicMode').setAttribute('aria-pressed',String(!ascii));
   $('replay').disabled=!stems.length;
-  $('count').textContent=stems.length+' / 12';
+  $('count').textContent=stems.length+' / '+maxFlowers;
   $('undo').disabled=!stems.length&&!clearHistory;
   $('clear').disabled=!stems.length;
   $('undo').title=$('undo').ariaLabel=clearHistory?'Restore bouquet':'Undo last bloom';
   $('empty').hidden=!!stems.length;$('hint').hidden=!stems.length;
   $('message').textContent=message;
   [...$('palettes').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===palette)));
-  [...$('species').children].forEach(b=>b.setAttribute('aria-disabled',String(stems.length>=12)));
+  [...$('species').children].forEach(b=>b.setAttribute('aria-disabled',String(stems.length>=maxFlowers)));
 }
 species.forEach(type=>{
   const b=document.createElement('button');b.dataset.type=type;
   b.setAttribute('aria-label','Plant a '+type);
   b.innerHTML='<img alt="" draggable="false">'+type[0].toUpperCase()+type.slice(1)+icon('plus');
   b.onclick=()=>{
-    if(stems.length>=12){toast('All 12 spots are full. Undo a bloom to plant another.');return}
+    if(stems.length>=maxFlowers){toast('All '+maxFlowers+' spots are full. Undo a bloom to plant another.');return}
     clearHistory=null;stems.push(type);update(true);sync();
   };
   $('species').append(b)
@@ -143,32 +146,47 @@ $('copy').onclick=async()=>{
   else $('copyStatus').textContent='Select and copy the link above.';
 };
 
-// Quiet, original music-box arpeggios. Nothing plays before a user gesture.
-let audio,musicTimer,beat=0;
-const chords=[[62,69,74,78,81,78,74,69],[59,66,71,74,78,81,78,74],[55,62,69,71,74,78,74,71],[57,64,69,74,76,73,69,64]];
-function chime(){
-  const index=beat%8;
-  const midi=chords[Math.floor(beat++/8)%4][index];
-  const t=audio.currentTime;
-  for(const ratio of [1,2.003]){
-    const osc=audio.createOscillator(),gain=audio.createGain();
-    osc.frequency.value=440*2**((midi-69)/12)*ratio;
-    gain.gain.setValueAtTime(.0001,t);
-    gain.gain.exponentialRampToValueAtTime((index===0?.057:.036)/ratio**2,t+.038);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+3.5/ratio);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);osc.stop(t+3.6);
-  }
+// Load the official player only after the listener taps the music button.
+// The note stays in the bouquet's URL, separate from the player document.
+const music=$('music'),panel=$('player');
+let player,collapse,playing=false;
+function showPlayer(show){
+  panel.hidden=!show;
+  music.setAttribute('aria-expanded',String(show));
 }
-$('music').onclick=async()=>{
-  try{
-    const playing=!musicTimer;
-    if(playing){
-      audio??=new AudioContext();await audio.resume();chime();musicTimer=setInterval(chime,540)
-    }else{
-      clearInterval(musicTimer);musicTimer=null;await audio.suspend()
-    }
-    $('music').setAttribute('aria-pressed',String(playing));$('music').querySelector('.meter').hidden=!playing;
-    $('music').title=$('music').ariaLabel=playing?'Pause music':'Play music';
-  }catch{toast('Music is unavailable in this browser.')}
+function playback(on){
+  if(playing===on)return;
+  playing=on;
+  clearTimeout(collapse);
+  if(on)collapse=setTimeout(()=>{
+    // Reveal the dedication again on phones once music has started.
+    if(innerWidth<=820&&!panel.contains(document.activeElement))showPlayer(false);
+  },3500);
+  music.setAttribute('aria-pressed',String(on));
+  music.querySelector('.meter').hidden=!on;
+  music.title=music.ariaLabel=(on?'Pause':'Play')+' Nights by Frank Ocean';
+}
+window.addEventListener('message',event=>{
+  if(!player||event.origin!==location.origin||event.source!==player.contentWindow)return;
+  if(event.data==='playing'||event.data==='paused')playback(event.data==='playing');
+});
+music.onclick=()=>{
+  if(!player){
+    showPlayer(true);
+    player=document.createElement('iframe');
+    player.title='Nights by Frank Ocean on Spotify';
+    player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+    player.src='player.html';
+    $('record').replaceChildren(player);
+  }else{
+    showPlayer(!playing);
+    player.contentWindow.postMessage(playing?'pause':'play',location.origin);
+  }
 };
+$('hidePlayer').onclick=()=>{showPlayer(false);music.focus()};
+document.addEventListener('pointerdown',e=>{
+  if(!panel.contains(e.target)&&!music.contains(e.target))showPlayer(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!panel.hidden){showPlayer(false);music.focus()}
+});

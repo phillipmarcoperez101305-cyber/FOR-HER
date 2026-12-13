@@ -246,6 +246,7 @@ const slots=[
   [-2.29,2.23,-.92, -.7,.68,.93, .61,.71],
   [2.54,1.87,-.98, .79,.51,.86, -.51,.72]
 ];
+export const arrangedCount=slots.length;
 export const knot=-1.69;
 const stemLight=rgb('649b54'),stemDark=rgb('20452f');
 const leafShades=['448b5b','308664','64a567','409577','558c68','85b778'];
@@ -266,9 +267,23 @@ function pivotPoint(i){
   return V(r*cos(a),knot,r*sin(a));
 }
 
-export function plant(material,type,i,palette){
-  const [x,y,z,dx,dy,dz,roll,size]=slots[i], base=pivotPoint(i);
-  const f=new Form(),head=bloom(material,type,i,palette);
+// Larger arrangements use the golden angle between successive stems.
+// The square-root radial spacing gives each flower roughly equal area.
+// Vary depth and lean along the dome to keep the profile three-dimensional.
+function placement(layout,i,count){
+  if(count<=layout.length)return layout[i];
+  const tall=layout===spray;
+  const angle=i*PI*(3-sqrt(5))+.86;
+  const r=sqrt((i+.45)/count),u=r*cos(angle),v=r*sin(angle);
+  const size=(tall?3.25:2.72)/sqrt(count)*(.97+.055*cos(i*2.1));
+  const x=u*((tall?3.09:3.47)-size);
+  const y=(tall?.65:1.16)+v*((tall?3.13:2.23)-size);
+  const z=(tall?1.67:1.49)-(tall?1.99:1.73)*r*r-.58*v;
+  return [x,y,z,.77*u,.16+.52*v,1,angle+.32*cos(i),size];
+}
+export function plant(material,type,i,palette,count,head=bloom(material,type,i,palette)){
+  const [x,y,z,dx,dy,dz,roll,size]=placement(slots,i,count),base=pivotPoint(i);
+  const f=new Form();
   const normal=V(dx,dy,dz).normalize();
   const scale=size*(type==='rose'?1.04:type==='lily'?1:.94);
   head.quaternion.setFromUnitVectors(axial,normal);
@@ -536,20 +551,19 @@ function starLily(f,number,colour){
 }
 function lighten(c){return mix(c,white,.26)}
 
-export function textPlant(material,type,i,palette){
-  const [x,y,z,dx,dy,dz,angle,size]=spray[i];
-  const tint=palette===palettes[0]?accents[i]:palette[type][i%palette[type].length];
-  const body=new Form();
-  let head;
-  if(type==='lily'){
+export function textPlant(material,type,i,palette,count,head){
+  const [x,y,z,dx,dy,dz,angle,size]=placement(spray,i,count);
+  if(!head&&type==='lily'){
+    const tint=palette===palettes[0]?accents[i%accents.length]:palette[type][i%palette[type].length];
+    const body=new Form();
     starLily(body,i,rgb(tint));head=body.build(material);
-  }else{
+  }else if(!head){
     head=bloom(material,type,i,palette);
   }
   const face=V(dx,dy,dz).normalize();
   head.quaternion.setFromUnitVectors(axial,face);head.rotateZ(angle);
   head.position.set(x,y-binding,z);head.scale.setScalar(size);
-  const start=pivotPoint(i).multiplyScalar(1.76);start.y=0;
+  const start=pivotPoint(i).multiplyScalar(1.76*min(1,sqrt(arrangedCount/count)));start.y=0;
   const end=head.position.clone().addScaledVector(face,-.13*size);
   const middle=start.clone().lerp(end,.58);
   middle.x+=.068*sin(6.7*i)+.035*x;

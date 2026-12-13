@@ -1,7 +1,7 @@
 import * as T from './vendor/three.js';
 import {SoftwareRenderer} from './software.js';
 import {Lettering} from './lettering.js';
-import {textPlant,textFoliage,binding,knot,plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js?v=2';
+import {arrangedCount,textPlant,textFoliage,binding,knot,plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js?v=3';
 
 const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos;
 const {smoothstep,smootherstep}=T.MathUtils;
@@ -113,7 +113,7 @@ export class Garden{
     this.opened=this.time;
     this.needsPaint=true;
     for(const [i,item] of this.blooms.entries()){
-      item.at=this.time+(this.ascii?0:.115*i);
+      item.at=this.time+(this.ascii?0:Math.min(.115,1.65/this.blooms.length)*i);
       item.speed=1;
     }
   }
@@ -124,22 +124,30 @@ export class Garden{
       dispose(this.world);this.world.clear();this.blooms=[];this.palette=index;
       this.leaves=this.bow=null;
     }
+    const reflow=flowers.length!==this.blooms.length&&Math.max(flowers.length,this.blooms.length)>arrangedCount;
     while(this.blooms.length>flowers.length){
       const old=this.blooms.pop();
       this.world.remove(old.group);dispose(old.group)
     }
     flowers.forEach((type,i)=>{
-      if(!this.blooms[i]){
-        const item=(this.ascii?textPlant:plant)(this.material,type,i,pal);
-        item.at=animate&&!motion.matches?this.time:-8;
-        item.speed=2.25;
-        item.base=item.head.scale.x;
-        if(this.ascii){
-          item.points=item.head.geometry.attributes.position.array.slice();
-          item.tints=item.head.geometry.attributes.color.array.slice();
-        }else item.head.add(petalLights(this.halos,type,i,pal));
-        this.blooms.push(item);this.world.add(item.group)
+      const previous=this.blooms[i];
+      if(previous&&!reflow)return;
+      // Reuse the expensive petal meshes and their animation state when
+      // resizing a large bouquet. Only the stems need a new shape.
+      const make=this.ascii?textPlant:plant;
+      const item=make(this.material,type,i,pal,flowers.length,previous?.head);
+      if(previous){
+        this.world.remove(previous.group);
+        previous.stem.geometry.dispose();
       }
+      item.at=previous?.at??(animate&&!motion.matches?this.time:-8);
+      item.speed=previous?.speed??2.25;
+      item.base=item.head.scale.x;
+      if(this.ascii){
+        item.points=previous?.points??item.head.geometry.attributes.position.array.slice();
+        item.tints=previous?.tints??item.head.geometry.attributes.color.array.slice();
+      }else if(!previous)item.head.add(petalLights(this.halos,type,i,pal));
+      this.blooms[i]=item;this.world.add(item.group)
     });
     if(this.leaves){
       this.world.remove(this.leaves,this.bow);dispose(this.leaves);dispose(this.bow);
@@ -211,7 +219,7 @@ export class Garden{
   }
   growFlower(item,index,age){
     const {group,head,base,points,tints,closed,opened}=item;
-    const delay=delays[index];
+    const delay=delays[index%delays.length];
     const height=1-(1-T.MathUtils.clamp((age-delay*.45)/1.06,0,1))**2.3;
     group.visible=height>0;
     if(!group.visible)return;

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nights · Frank Ocean</title>
+  <style>
+    body{margin:0;color:#ffdce7;background:#171418;font:14px system-ui,sans-serif}
+    #embed{display:grid;place-items:center;height:80px}
+    iframe{display:block;border:0;width:100%;height:80px}
+  </style>
+</head>
+<body>
+  <div id="embed" role="status">Loading Spotify…</div>
+  <script>
+    const track='7eqoqGkKwgOaWNNHx90uEZ';
+    let controller,ready=false;
+    const status=playing=>parent.postMessage(playing?'playing':'paused',location.origin);
+    window.onSpotifyIframeApiReady=api=>{
+      api.createController(document.getElementById('embed'),
+        {uri:'spotify:track:'+track,width:'100%',height:80},player=>{
+          controller=player;
+          player.addListener('ready',()=>{
+            ready=true;
+            // Browsers that require an additional gesture keep the native
+            // play control available on the Spotify card.
+            player.play();
+          });
+          player.addListener('playback_update',e=>status(!e.data.isPaused));
+        });
+    };
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||e.source!==parent||!ready)return;
+      if(e.data==='pause')controller.pause();
+      if(e.data==='play')controller.resume();
+    });
+    // Leave the direct track link available if an embed is blocked.
+    function unavailable(){
+      const el=document.getElementById('embed');
+      if(el)el.textContent='Listen to Nights by Frank Ocean using the link above.';
+    }
+    setTimeout(unavailable,10000);
+  </script>
+  <script async src="https://open.spotify.com/embed/iframe-api/v1" onerror="unavailable()"></script>
+</body>
+</html>
