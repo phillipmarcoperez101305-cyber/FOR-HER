@@ -469,3 +469,143 @@ export function petalLights(material,type,index,palette){
   g.setIndex(indices);
   return new T.Mesh(g,material);
 }
+
+// A taller, looser spray for the type-drawn arrangement. The longest stems
+// and closed buds sit behind the open flowers, leaving the silhouette airy.
+export const lilies=Array(10).fill('lily');
+const spray=[
+  // x, y, depth, facing, petal angle, size
+  [-.10, 1.93, .69,  .025,.12,1, .03,1.64],
+  [-1.03,.11,1.20, -.13,.12,1, .33,1.62],
+  [ .93, .02,1.43,  .17,.06,1, .07,1.61],
+  [-.16,-1.31,2.12, -.07,.05,1, -.21,1.66],
+  [-1.73,1.13,-.20,-.53,.33,1, .08,1.23],
+  [1.87,1.24,-.20,  .61,.23,1,-.35,1.12],
+  [-1.24,2.82,-.46,-.34,.47,1, .31,1.00],
+  [1.39,2.92,-.69,  .49,.72,1, .03,.94],
+  [-1.98,-1.40,-.26,-.61,.19,1,.27,1.02],
+  [2.00,-1.45,-.30, .66,.23,1,-.08,.93],
+  [-2.14,-.05,-.12,-.71,.17,1, .04,.78],
+  [2.21,.00,-.17,.71,.12,1,-.02,.76]
+];
+const accents=['ff2137','ff86e3','ffffec','ffebc3','ffdf4d','ed409a','fff3d6','ffed66','ffeb4b','ee1422','ff8ab6','ffa135'];
+const green=[.59,1.14,.37], emerald=[.28,.76,.23], fresh=[.82,1.28,.62];
+export const binding=-3.34;
+
+function starLily(f,number,colour){
+  const random=rng(number*341+92);
+  const shade=number===2?[.45,.45,.13]:[colour[0]*.54,colour[1]*.25,colour[2]*.22];
+  const gold=[1.28,.79,.21],pollen=[1.1,.67,.24];
+  const dark=mul(shade,.55);
+  f.bead(V(0,0,-.07),.13,.13,.10,dark,9);
+  for(let i=0;i<6;i++){
+    const a=i*PI/3+(random()-.5)*.042;
+    const front=i%2, length=.995+.07*random(), width=.188+.038*front+.01*random();
+    const twist=(random()-.5)*.17;
+    // Taper both margins into a point, with a darker fold down each petal.
+    f.grid(18,20,2,(u,t)=>{
+      const x=2*u-1,e=abs(x),v=sin(t*PI);
+      const spread=width*v*(.97+.19*t)+.024*(1-t);
+      const r=.015+length*t-.026*e*e*v;
+      const w=spread*x+.016*sin(4*t+i)*v;
+      const depth=-.09+.37*sin(t*2.17)+.12*front*v-.111*t**6
+        +v*(x*twist+.13*e*e-.14*e)+.01*sin(12*t+a)*x*x;
+      let c=mix(shade,colour,sat(.07+t*2.12-.19*expFall(x,7)));
+      const vein=.66*expFall(x,12)+.061*sin(x*25+t*.8);
+      c=mul(c,.84+.125*front+.18*sin(t*2.26)+.11*x-vein-.24*e**4);
+      if(random()<.18&&t<.35)c=mix(c,dark,.67);
+      if(e>.94)c=mul(c,.85);
+      return [V(r*cos(a)-w*sin(a),r*sin(a)+w*cos(a),depth),c];
+    });
+  }
+  for(let i=0;i<7;i++){
+    const a=TAU*i/6+.48,r=i===6?.04:.196+random()*.102;
+    const end=V(r*cos(a),r*sin(a),.68+.14*random());
+    f.line([V(0,0,-.03),V(end.x*.55,end.y*.55,.47),end],.018,.012,shade,lighten(pollen),7,5);
+    const q=new T.Quaternion().setFromAxisAngle(axial,a+.45);
+    f.bead(end,.025,.05,.026,i===6?gold:[1.37,.78,.26],7,q);
+  }
+  for(let i=0;i<5;i++){
+    const a=i*TAU/5;
+    f.grid(6,7,4,(u,t)=>{
+      const x=(2*u-1)*sin(PI*t)*.12,r=.48*t;
+      return [V(r*cos(a)-x*sin(a),r*sin(a)+x*cos(a),-.21+.29*t*t),mix(emerald,green,t)];
+    })
+  }
+  f.bead(V(0,0,-.145),.13,.13,.13,emerald,9);
+}
+function lighten(c){return mix(c,white,.26)}
+
+export function textPlant(material,type,i,palette){
+  const [x,y,z,dx,dy,dz,angle,size]=spray[i];
+  const tint=palette===palettes[0]?accents[i]:palette[type][i%palette[type].length];
+  const body=new Form();
+  let head;
+  if(type==='lily'){
+    starLily(body,i,rgb(tint));head=body.build(material);
+  }else{
+    head=bloom(material,type,i,palette);
+  }
+  const face=V(dx,dy,dz).normalize();
+  head.quaternion.setFromUnitVectors(axial,face);head.rotateZ(angle);
+  head.position.set(x,y-binding,z);head.scale.setScalar(size);
+  const start=pivotPoint(i).multiplyScalar(1.76);start.y=0;
+  const end=head.position.clone().addScaledVector(face,-.13*size);
+  const middle=start.clone().lerp(end,.58);
+  middle.x+=.068*sin(6.7*i)+.035*x;
+  middle.z-=.31;
+  const f=new Form();
+  const curve=f.line([V(start.x*1.64-.052*x,-.58+.082*cos(i*5),start.z*1.78),start,middle,end],.024,.014,fresh,green,20,6);
+  const side=x<0?-1:1;
+  const root=curve.getPoint(.38+.054*(i%4));
+  const tip=V(side*(.86+.33*cos(i)+.34*abs(x)),.51+.265*(i%5),.16+cos(i)*.53);
+  leaf(f,root,tip,.069+.018*sin(i),.42*cos(i),i%2?green:fresh);
+  const upper=curve.getPoint(.63+(i%3)*.092);
+  leaf(f,upper,upper.clone().add(V(-side*.67,.49*cos(i*.8)+.42,.16)),.081,.51*sin(i),fresh);
+  const stem=f.build(material),group=new T.Group();
+  group.position.y=binding;group.add(stem,head);
+  const budFacing=V(dx*1.7+x*.66,1-.32*abs(x),.65+max(0,z)*.64).normalize();
+  const closed=new T.Quaternion().setFromUnitVectors(face,budFacing).multiply(head.quaternion);
+  return {stem,head,group,closed,opened:head.quaternion.clone()};
+}
+
+export function textFoliage(material,count,palette){
+  const f=new Form(),tops=[];
+  const r=min(1,.39+count*.085);
+  for(let i=0;i<9;i++){
+    const d=i%2===0?-1:1;
+    const origin=V(d*(.1+.06*sin(i)),binding+.075*(i%4),.19*cos(i));
+    const tip=V(d*r*(1.14+.94*abs(cos(i*1.34))),binding+r*(.34+(i%6)*.34),-.29+.67*sin(i*2.2));
+    const p=origin.clone().lerp(tip,.27);
+    f.line([origin,p],.021,.014,green,emerald,3,4);
+    leaf(f,p,tip,.079+.023*abs(cos(i)),.41*sin(i),i%3?green:fresh);
+  }
+  const buds=[
+    [-.55,3.90,-.98,-.29,.36,'bce46c'],[.04,3.46,-.68,.20,.81,'ffa297'],
+    [.73,3.99,-1,.31,.36,'ff5b95'],[2.01,2.56,-.78,.62,.37,'a7db64'],
+    [-2.03,2.36,-.87,-.57,.28,'ccf88a']
+  ];
+  buds.forEach(([x,y,z,tilt,length,col],i)=>{
+    if(count<4||i>=count-1)return;
+    const tip=V(x*r,y*r,z),base=V(x*.11,binding,0);
+    const join=tip.clone().sub(V(sin(tilt)*.23,cos(tilt)*.23,0));
+    const stalk=f.line([base,base.clone().lerp(tip,.65).add(V(x*.025,-.04,-.28)),join,tip],.021,.012,green,fresh,18,5);
+    const root=stalk.getPoint(.48+.08*(i%3));
+    leaf(f,root,root.clone().add(V(i%2?.65:-.6,.67,-.18)),.079,.4,green);
+    const colour=rgb(i===1||i===2?palette===palettes[0]?col:palette.lily[i%2]:col);
+    const top=new Form();
+    for(let j=0;j<4;j++){
+      top.grid(8,11,2,(u,t)=>{
+        const rad=length*(.246*sin(t*PI)+.055+.14*t),a=j*PI/2+(u-.5)*1.84+.54*t;
+        const p=V(rad*cos(a),length*t*(.84+.17*sin(u*PI)),rad*sin(a));
+        p.applyAxisAngle(axial,-tilt);
+        return [p,mix(mul(emerald,.52),colour,t*(1-.51*u))];
+      });
+    }
+    const bud=top.build(material);
+    bud.position.copy(tip);tops.push(bud);
+  });
+  const foliage=f.build(material);
+  for(const bud of tops)foliage.add(bud);
+  return foliage;
+}

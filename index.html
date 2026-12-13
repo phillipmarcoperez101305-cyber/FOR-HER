@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>To my very beautiful girl Cyrell ♡</title>
-  <meta name="description" content="A bouquet under the stars, made just for Cyrell. Turn the flowers and open your note.">
-  <meta name="theme-color" content="#100e2e">
+  <meta name="description" content="Ten lilies bloom in tiny letters of light, just for Cyrell. Turn the flowers and open your note.">
+  <meta name="theme-color" content="#030304">
   <meta name="referrer" content="no-referrer">
   <link rel="preload" as="font" href="assets/great-vibes-latin-400.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="assets/bloom.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
-<body>
+<body class="ascii">
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></symbol>
+    <symbol id="replay-icon" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1.23 6M4 4v6h6"/></symbol>
     <symbol id="share-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4m-6.6 7 6.6 4"/></symbol>
     <symbol id="music-icon" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18.3" rx="3" ry="2.6"/><ellipse cx="18" cy="16.3" rx="3" ry="2.6"/></symbol>
     <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -42,6 +44,7 @@
     </h1>
     <section id="stage" aria-label="3D bouquet">
       <div id="aura"></div>
+      <canvas id="letters" aria-hidden="true"></canvas>
       <canvas id="flowers" aria-label="Rotate the bouquet by dragging or using the arrow keys" tabindex="0"></canvas>
       <div id="empty" hidden>Pick a flower to begin</div>
       <button id="note" aria-label="Open note" aria-haspopup="dialog">
@@ -54,13 +57,17 @@
         </span>
         <span class="open-text">Open note</span>
       </button>
-      <div id="hint"><svg><use href="#turn-icon"/></svg>Drag to rotate</div>
     </section>
-    <div class="glass" id="dock">
+    <footer>
+      <button class="outline" id="customize" aria-controls="dock" aria-expanded="false"><svg><use href="#sliders"/></svg><span>Customize</span></button>
+      <div id="hint"><svg><use href="#turn-icon"/></svg>Drag to rotate</div>
+      <button class="outline" id="replay"><svg><use href="#replay-icon"/></svg>Replay</button>
+    </footer>
+    <div class="glass" id="dock" hidden>
       <section class="plant">
         <div class="row">
           <h2>Plant a bloom</h2>
-          <span id="count" aria-live="polite">9 / 12</span>
+          <span id="count" aria-live="polite">10 / 12</span>
           <div class="actions">
             <button id="undo" class="quiet" title="Undo last bloom" aria-label="Undo last bloom"><svg><use href="#undo-icon"/></svg></button>
             <button id="clear" class="quiet" title="Clear bouquet" aria-label="Clear bouquet"><svg><use href="#bin-icon"/></svg></button>
@@ -70,7 +77,12 @@
       </section>
       <div class="divider"></div>
       <section class="palette">
-        <div class="row"><h2>Color palette</h2></div>
+        <div class="row"><h2>Color palette</h2>
+          <div class="modes" role="group" aria-label="Bouquet style">
+            <button id="asciiMode" aria-pressed="true">ASCII</button>
+            <button id="classicMode" aria-pressed="false">Classic 3D</button>
+          </div>
+        </div>
         <div class="choices" id="palettes" role="group" aria-label="Color palette"></div>
       </section>
     </div>
@@ -109,6 +121,6 @@
       <button class="pink" id="clearAll">Clear flowers</button>
     </div>
   </dialog>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

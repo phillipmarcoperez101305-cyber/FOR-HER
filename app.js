@@ -1,9 +1,11 @@
-import {Garden} from './garden.js';
-import {palettes,initial} from './flowers.js';
+import {Garden} from './garden.js?v=2';
+import {palettes,initial,lilies} from './flowers.js?v=2';
 const $=id=>document.getElementById(id), species=['rose','lily','cosmos'];
 const defaultNote="If I could tuck a little piece of this evening into your hands, it would be these flowers under a sky full of stars.\n\nI love you, Cyrell. Even on the most ordinary days, you’re my favorite part.";
 const input=new URLSearchParams(location.hash.slice(1));
-let stems=/^[rlc]{0,12}$/.test(input.get('b')??'-')?Array.from(input.get('b'),s=>species.find(name=>name[0]===s)):[...initial];
+// Snapshots created before the type-drawn version keep their original look.
+let ascii=input.get('s')==='ascii'||!input.has('b');
+let stems=/^[rlc]{0,12}$/.test(input.get('b')??'-')?Array.from(input.get('b'),s=>species.find(name=>name[0]===s)):[...(ascii?lilies:initial)];
 let palette=/^[0123]$/.test(input.get('p'))?+input.get('p'):0;
 let message=input.get('m')?.trim().slice(0,500)||defaultNote;
 const startAngle= (+input.get('a')%360||0)*Math.PI/180;
@@ -16,6 +18,7 @@ function toast(words){
 function url(){
   const link=new URL(location.pathname,location.origin);
   const data=new URLSearchParams({b:stems.map(f=>f[0]).join(''),p:palette});
+  if(ascii)data.set('s','ascii');
   if(message!==defaultNote)data.set('m',message);
   const rotation=Math.round((scene.angle*180/Math.PI)%360);
   const tilt=Math.round(scene.pitch*180/Math.PI);
@@ -28,7 +31,11 @@ function sync(){
   try{history.replaceState(null,'',url())}catch{}
 }
 function update(animate=false){
+  if(ascii!==scene.ascii)scene.setStyle(ascii);
   scene.set(stems,palette,animate);
+  $('asciiMode').setAttribute('aria-pressed',String(ascii));
+  $('classicMode').setAttribute('aria-pressed',String(!ascii));
+  $('replay').disabled=!stems.length;
   $('count').textContent=stems.length+' / 12';
   $('undo').disabled=!stems.length&&!clearHistory;
   $('clear').disabled=!stems.length;
@@ -57,7 +64,36 @@ palettes.forEach(({name},i)=>{
 
 const scene=new Garden($('flowers'),startAngle,sync);
 scene.pitch=Math.min(.68,Math.max(-.75,(+input.get('t')||0)*Math.PI/180));
-scene.previews(species);update();
+update();
+scene.present();
+let thumbnails=false;
+function customize(open){
+  scene.hold();
+  if(open&&!thumbnails){scene.previews(species);thumbnails=true}
+  $('dock').hidden=!open;
+  $('customize').setAttribute('aria-expanded',String(open));
+  $('customize').querySelector('span').textContent=open?'Done':'Customize';
+  $('customize').querySelector('use').setAttribute('href',open?'#check-icon':'#sliders');
+  document.body.classList.toggle('customizing',open);
+  scene.resize();
+}
+function switchMode(next){
+  if(next===ascii)return;
+  scene.hold();
+  const old=ascii?lilies:initial;
+  if(old.join()===stems.join())stems=[...(next?lilies:initial)];
+  ascii=next;
+  update();sync();
+}
+$('customize').onclick=()=>customize($('dock').hidden);
+$('replay').onclick=()=>scene.replay();
+$('classicMode').onclick=()=>switchMode(false);
+$('asciiMode').onclick=()=>switchMode(true);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('dock').hidden&&!document.querySelector('dialog[open]')){
+    customize(false);$('customize').focus();
+  }
+});
 $('undo').onclick=()=>{
   if(clearHistory){stems=clearHistory;clearHistory=null}else stems.pop();
   update();sync()
@@ -76,7 +112,7 @@ function editing(on){
   $('read').hidden=on;$('write').hidden=!on;
   if(on){$('words').value=message;$('words').focus();$('words').select()}
 }
-$('note').onclick=()=>{editing(false);$('card').showModal()};
+$('note').onclick=()=>{scene.hold();editing(false);$('card').showModal()};
 $('edit').onclick=()=>editing(true);
 $('cancel').onclick=()=>editing(false);
 $('words').oninput=()=>$('words').setCustomValidity('');
@@ -88,7 +124,7 @@ $('write').onsubmit=e=>{
 };
 
 $('share').onclick=()=>{
-  scene.velocity=0;$('url').value=url();
+  scene.hold();scene.velocity=0;$('url').value=url();
   $('copy').innerHTML=icon('copy')+'Copy link';$('copyStatus').textContent='';
   $('native').hidden=!navigator.share;$('sharing').showModal();
 };

@@ -1,17 +1,26 @@
-# Bloom — For Cyrell
+# Bloom for Cyrell
 
-A procedural Three.js bouquet in a twilight landscape. Drag horizontally to rotate, drag vertically to tilt, or use the arrow keys with the scene focused. Double-click or press Home to face the bouquet forward.
+[Open the bouquet](https://phillipmarcoperez101305-cyber.github.io/FOR-HER/)
 
-Select Rose, Lily or Cosmos to plant up to 12 blooms. The undo button removes the last bloom or restores a cleared bouquet. Open the envelope to read or edit the note. The music button toggles a synthesized music-box melody.
+The bouquet opens with ten lilies drawn in colored ASCII characters on black. After a few seconds, green stems grow, buds form and the lilies unfold. The sequence repeats about every eight seconds. Reduced motion preferences disable autoplay.
 
-**Share bouquet** creates a snapshot of the flower order, palette, view and note in the URL fragment. No database or account is required. Anyone you send the URL to can read the message. Customize it before sharing and keep the full link.
+Drag horizontally to rotate, drag vertically to tilt, or use the arrow keys with the scene focused. Double-click or press Home to face the flowers forward. Rotating the bouquet, editing it or opening a dialog holds the flowers open. **Replay** starts the growth animation again.
+
+## Make it yours
+
+- Choose **Customize** to plant roses, lilies and cosmos, up to 12 blooms. Undo removes the last flower or restores a cleared bouquet.
+- Choose Sunset, Midnight Blue, Pastel Spring or Crimson. Switch between **ASCII** and **Classic 3D** to see the flowers as text or glowing petals at twilight.
+- Open the envelope to read or edit the note. The music button toggles a synthesized music-box melody.
+- Use **Share bouquet** to copy a link with the style, flower order, palette, view and note saved in the URL fragment. Anyone with the link can read the message. Previously shared bouquets still open in the classic style.
 
 ## Running locally
 
-Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. Use a browser that supports ES modules. The app uses WebGL 2 when available and falls back to a software renderer with simpler lighting.
+Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. All fonts and libraries are included locally. No build step or database is required.
 
-GitHub Pages serves this project from the root of the `gh-pages` branch. Publish updates by fast-forwarding that branch to the tested commit on `main`. All paths are relative, and all libraries and fonts are included locally.
+GitHub Pages serves the root of the `gh-pages` branch. Publish updates by fast-forwarding that branch to the tested commit on `main`.
 
 ## Artwork and credits
 
-The flower, stem, leaf and ribbon meshes are generated in `flowers.js`. The landscape is an AI-generated background. The instrument is built with Web Audio. The Three.js MIT license is included in `vendor/`. Great Vibes, Cormorant Garamond and DM Sans are distributed under the SIL Open Font License, included in `assets/`.
+Three.js handles the scene, camera and procedural flower, stem, leaf and ribbon meshes. The ASCII renderer in `lettering.js` projects the geometry through a depth buffer and converts light and color to a grid of characters. The classic style uses WebGL 2 with a software fallback. The landscape is an AI-generated background. Web Audio produces the melody.
+
+The Three.js MIT license is included in `vendor/`. Great Vibes, Cormorant Garamond and DM Sans are distributed under the SIL Open Font License, included in `assets/`.

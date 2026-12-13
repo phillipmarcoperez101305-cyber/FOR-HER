@@ -1,8 +1,12 @@
 import * as T from './vendor/three.js';
 import {SoftwareRenderer} from './software.js';
-import {plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js';
+import {Lettering} from './lettering.js';
+import {textPlant,textFoliage,binding,knot,plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js?v=2';
 
 const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos;
+const {smoothstep,smootherstep}=T.MathUtils;
+const cycle=8.05;
+const delays=[.03,0,.015,.07,.21,.23,.47,.48,.29,.33,.45,.48];
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const dispose=group=>group.traverse(o=>{if(o.geometry)o.geometry.dispose()});
 const $=id=>document.getElementById(id);
@@ -22,7 +26,7 @@ function fleck(ctx,x,y,r,c,star=0){
 
 export class Garden{
   constructor(canvas,angle,onTurn){
-    this.canvas=canvas;this.angle=angle;this.pitch=0;this.onTurn=onTurn;
+    this.letters=new Lettering($('letters'));this.canvas=canvas;this.angle=angle;this.pitch=0;this.onTurn=onTurn;
     this.scene=new T.Scene();this.camera=new T.OrthographicCamera(-4,4,4,-4,.1,80);
     this.camera.position.z=19;
     const options={alpha:true,antialias:true,powerPreference:'high-performance'};
@@ -38,6 +42,10 @@ export class Garden{
       phase:Math.random()*TAU,speed:.13+Math.random()*.48,star:i%11===0
     }));
     this.turning();
+    motion.addEventListener('change',()=>{
+      if(motion.matches)this.hold();
+      this.needsPaint=true;
+    });
     this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(canvas);
     this.resize();this.render=this.render.bind(this);
     requestAnimationFrame(this.render);
@@ -60,15 +68,54 @@ export class Garden{
     const canvas=this.canvas,w=canvas.clientWidth,h=canvas.clientHeight;
     if(!h||!w)return;
     const ratio=Math.min(devicePixelRatio,2,Math.sqrt(2600000/(w*h)));
-    this.renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-    const span=Math.max(7.67,7.38*h/w),side=w/h*span/2;
-    Object.assign(this.camera,{left:-side,right:side,top:span/2-.10,bottom:-span/2-.10});
+    let span,side,offset;
+    if(this.ascii){
+      const viewWidth=Math.min(w,Math.ceil(h*1.05));
+      this.letters.resize(viewWidth,h);
+      span=Math.max(8.98,6.46*h/viewWidth);side=viewWidth/h*span/2;offset=.24;
+    }else{
+      this.renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+      span=Math.max(7.67,7.38*h/w);side=w/h*span/2;offset=-.1;
+    }
+    Object.assign(this.camera,{left:-side,right:side,top:span/2+offset,bottom:-span/2+offset});
     this.camera.updateProjectionMatrix();
     const dust=this.dust.canvas;
     this.w=dust.clientWidth;this.h=dust.clientHeight;
     dust.width=this.w*ratio;dust.height=this.h*ratio;
     this.dust.setTransform(ratio,0,0,ratio,0,0);
     this.needsPaint=true;
+  }
+  setStyle(ascii){
+    this.ascii=ascii;
+    document.body.classList.toggle('ascii',ascii);
+    $('letters').hidden=!ascii;
+    this.palette=-1;this.resize();
+  }
+  // Start with the finished bouquet. After the first hold the same stems
+  // grow back every eight seconds, until the viewer takes control.
+  present(){
+    if(this.ascii&&this.blooms.length&&!motion.matches)this.nextCycle=this.time+4.12;
+  }
+  hold(){
+    this.nextCycle=null;
+    this.manual=false;
+    this.opened=-8;
+    for(const item of this.blooms)item.at=-8;
+    this.needsPaint=true;
+  }
+  replay(){
+    this.velocity=0;
+    this.startGrowth();
+    this.manual=motion.matches;
+    this.nextCycle=this.ascii&&!motion.matches&&!document.body.classList.contains('customizing')?this.time+cycle:null;
+  }
+  startGrowth(){
+    this.opened=this.time;
+    this.needsPaint=true;
+    for(const [i,item] of this.blooms.entries()){
+      item.at=this.time+(this.ascii?0:.115*i);
+      item.speed=1;
+    }
   }
   set(flowers,index,animate=false){
     const pal=palettes[index];
@@ -83,10 +130,14 @@ export class Garden{
     }
     flowers.forEach((type,i)=>{
       if(!this.blooms[i]){
-        const item=plant(this.material,type,i,pal);
-        item.at=animate&&!motion.matches?this.time:-2;
+        const item=(this.ascii?textPlant:plant)(this.material,type,i,pal);
+        item.at=animate&&!motion.matches?this.time:-8;
+        item.speed=2.25;
         item.base=item.head.scale.x;
-        item.head.add(petalLights(this.halos,type,i,pal));
+        if(this.ascii){
+          item.points=item.head.geometry.attributes.position.array.slice();
+          item.tints=item.head.geometry.attributes.color.array.slice();
+        }else item.head.add(petalLights(this.halos,type,i,pal));
         this.blooms.push(item);this.world.add(item.group)
       }
     });
@@ -95,8 +146,12 @@ export class Garden{
       this.leaves=this.bow=null;
     }
     if(flowers.length){
-      this.leaves=foliage(this.material,flowers.length);
+      this.leaves=(this.ascii?textFoliage:foliage)(this.material,flowers.length,pal);
       this.bow=ribbon(this.material,pal);
+      if(this.ascii){
+        this.bow.scale.setScalar(.44);
+        this.bow.position.y=binding-knot*.44;
+      }
       this.world.add(this.leaves,this.bow)
     }
     this.needsPaint=true;
@@ -106,6 +161,7 @@ export class Garden{
     let start,last;
     c.onpointerdown=e=>{
       if(e.button||this.drag)return;
+      this.hold();
       this.drag=e.pointerId;this.velocity=0;c.setPointerCapture(e.pointerId);
       last=start={x:e.clientX,y:e.clientY,time:performance.now(),p:this.pitch};
     };
@@ -126,7 +182,7 @@ export class Garden{
     };
     c.onkeydown=e=>{
       if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home'].includes(e.key))return;
-      e.preventDefault();this.velocity=0;
+      e.preventDefault();this.hold();this.velocity=0;
       if(e.key==='Home')this.angle=this.pitch=0;
       if(e.key==='ArrowRight')this.angle+=Math.PI/8;
       if(e.key==='ArrowLeft')this.angle-=Math.PI/8;
@@ -139,41 +195,113 @@ export class Garden{
   paintDust(t){
     const {w,h,dust:ctx}=this;
     ctx.clearRect(0,0,w,h);
-    const n=Math.min(this.particles.length,Math.round(w*h/6700)+30);
+    const n=this.ascii?Math.min(65,Math.round(w*h/24500)+10):Math.min(this.particles.length,Math.round(w*h/6700)+30);
     for(let i=0;i<n;i++){
       const p=this.particles[i],phase=p.phase+t*p.speed;
       const x=p.x*w+24*sin(phase),y=p.y*h+18*cos(phase)+12*sin(.32*t+p.phase);
       ctx.globalAlpha=.45+.32*sin(2*phase)+.21*cos(phase*3);
+      if(this.ascii){
+        ctx.globalAlpha*=.69*smoothstep(t-(this.opened??-8),2.78,3.8);
+        fleck(ctx,x,y,p.r*.56,'#ffd696',i%8===0);
+        continue;
+      }
       fleck(ctx,x,y,p.r*(w<640?.81:1),glowColors[i%4],p.star)
     }
     ctx.globalAlpha=1;
+  }
+  growFlower(item,index,age){
+    const {group,head,base,points,tints,closed,opened}=item;
+    const delay=delays[index];
+    const height=1-(1-T.MathUtils.clamp((age-delay*.45)/1.06,0,1))**2.3;
+    group.visible=height>0;
+    if(!group.visible)return;
+    group.scale.setScalar(height);
+    const bud=smoothstep(age,1.02+delay*.5,2.1+delay*.42);
+    head.visible=bud>0;
+    if(!head.visible)return;
+    const open=smoothstep(age,1.98+delay,3.45+delay);
+    if(item.open===open&&item.bud===bud)return;
+    item.open=open;item.bud=bud;
+    head.scale.setScalar(base*(.1+.9*bud));
+    head.quaternion.slerpQuaternions(closed,opened,open);
+    const {position,color}=head.geometry.attributes;
+    const light=.34+.26*bud+.4*open;
+    // Move the vertices from a tapered bud to the original 3D blossom.
+    // All geometry stays in the local coordinate system of its own stem.
+    for(let v=0;v<points.length;v+=3){
+      const x=points[v],y=points[v+1],z=points[v+2];
+      const radius=Math.hypot(x,y);
+      const spread=open+(1-open)*(.72-.64*radius);
+      position.array[v]=x*spread;position.array[v+1]=y*spread;
+      position.array[v+2]=z*(.48+.52*open)+(1-open)*(radius*.68-.09);
+      for(let k=0;k<3;k++)color.array[v+k]=tints[v+k]*light;
+    }
+    position.needsUpdate=color.needsUpdate=true;
+    head.geometry.computeVertexNormals();
   }
   render(now){
     requestAnimationFrame(this.render);
     if(document.hidden)return;
     const dt=Math.min(.15,(now-this.last)/1000);
-    if(!this.needsPaint&&(motion.matches||dt<this.frameInterval))return;
+    if(!this.needsPaint&&((motion.matches&&!this.manual)||dt<(this.ascii?.031:this.frameInterval)))return;
     this.last=now;this.needsPaint=false;
-    if(!motion.matches)this.time+=dt;
+    if(!motion.matches||this.manual)this.time+=dt;
     const t=this.time;
+    if(this.nextCycle!=null&&t>=this.nextCycle){
+      this.startGrowth();
+      this.nextCycle=t+cycle;
+    }
+    if(this.manual&&t-this.opened>4)this.manual=false;
     if(!this.drag&&this.velocity){
       this.angle+=dt*this.velocity;
       this.velocity*=Math.exp(-7*dt);
       if(Math.abs(this.velocity)<.007){this.velocity=0;this.onTurn()}
     }
-    this.world.rotation.set(this.pitch+.017*sin(t*.83),this.angle+.035*sin(t*.63),.014*sin(t*.91),'YXZ');
+    const yaw=this.angle+.035*sin(t*.63);
+    this.world.rotation.set(this.pitch+.017*sin(t*.83),yaw,.014*sin(t*.91),this.ascii?'XYZ':'YXZ');
+    // The front lily leans toward the viewer. Keep it and its stamens in
+    // frame as they sweep to either side on a narrow portrait screen.
+    const turn=this.ascii?sin(yaw):0;
+    this.world.position.x=-.88*turn**5;
+    this.world.scale.setScalar(1-.047*turn**2);
     this.world.position.y=.047*sin(t*1.34);
-    this.blooms.forEach(({group,head,base,at},i)=>{
+    if(this.leaves){
+      const age=t-(this.opened??-8);
+      const progress=this.ascii?1-(1-T.MathUtils.clamp(age/1.06,0,1))**2.3:smoothstep(age,0,1.18);
+      this.leaves.scale.setScalar(progress);
+      this.leaves.position.y=(this.ascii?binding:knot)*(1-progress);
+      this.leaves.visible=progress>0;
+      if(this.ascii){
+        const buds=smoothstep(age,1.08,2.14);
+        for(const bud of this.leaves.children){
+          bud.visible=buds>0;
+          bud.scale.setScalar(buds);
+        }
+        const bow=.44*smootherstep(age,.77,1.64);
+        this.bow.visible=bow>0;
+        this.bow.scale.setScalar(bow);
+        this.bow.position.y=binding-knot*bow;
+      }
+    }
+    this.blooms.forEach((item,i)=>{
+      const {group,head,base,at}=item;
       const wave=t*.94+i*2.32;
       group.rotation.z=.009*cos(wave)+.012*sin(.97*t+.4);
       group.rotation.x=.008*sin(.71*wave);
-      const k=Math.min(1,(t-at)*1.75);
+      const age=t-at;
+      if(this.ascii){
+        this.growFlower(item,i,age*item.speed);
+        return;
+      }
+      group.visible=age>0;
+      const k=T.MathUtils.clamp(age*1.75,0,1);
       const growth=1+2.5*(k-1)**3+1.5*(k-1)**2;
       group.scale.setScalar(.06+.94*growth);
       head.scale.setScalar(base*(.85+.15*growth));
     });
     this.halos.uniforms.clock.value=t;
     this.paintDust(t);
-    this.renderer.render(this.scene,this.camera);
+    if(this.ascii)this.letters.render(this.scene,this.camera,t);
+    else this.renderer.render(this.scene,this.camera);
   }
 }
