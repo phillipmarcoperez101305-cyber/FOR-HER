@@ -9,7 +9,7 @@
   <meta name="referrer" content="no-referrer">
   <link rel="preload" as="font" href="assets/great-vibes-latin-400.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="assets/bloom.svg">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="ascii">
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -112,9 +112,11 @@
     <h2 id="dear"><span id="cardDedication" dir="auto"></span><br><span id="cardName" dir="auto"></span></h2>
     <div id="read">
       <p id="message" dir="auto"></p>
+      <div id="noteStatus" role="status"></div>
       <button class="outline" id="edit"><svg><use href="#edit-icon"/></svg>Edit note</button>
     </div>
     <form id="write" hidden>
+      <button type="button" id="restoreNote" hidden>Load my saved note</button>
       <textarea id="words" required maxlength="500" rows="6" aria-label="Your note" dir="auto"></textarea>
       <div class="bottom"><button type="button" class="outline" id="cancel">Cancel</button><button type="submit" class="pink">Save note</button></div>
     </form>
@@ -139,6 +141,6 @@
       <button class="pink" id="clearAll">Clear flowers</button>
     </div>
   </dialog>
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

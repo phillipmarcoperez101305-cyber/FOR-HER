@@ -357,3 +357,7 @@ footer #hint{position:absolute;top:50%;bottom:auto;left:50%;transform:translate(
   #editHeading .dedication{gap:.55rem}
   .dedication i{width:1.8rem}
 }
+
+#noteStatus:not(:empty),#restoreNote{font-size:.88rem;color:#ffdce9}
+#noteStatus:not(:empty){margin:0 auto 1.1rem;max-width:31ch}
+#restoreNote{margin-top:1rem;text-decoration:underline;text-underline-offset:.24rem}

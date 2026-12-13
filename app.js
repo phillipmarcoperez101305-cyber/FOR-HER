@@ -4,7 +4,15 @@ const $=id=>document.getElementById(id), species=['rose','lily','cosmos'];
 const maxFlowers=30;
 const input=new URLSearchParams(location.hash.slice(1));
 const originalName=$('recipient').textContent,originalDedication=$('dedication').textContent;
-const field=(key,id)=>input.get(key)?.replace(/[\r\n]+/g,' ').slice(0,$(id).maxLength).trim();
+// A shared card is a snapshot. Only the plain address opens the local card.
+const cardKey='FOR-HER:card:v1';
+let savedCard=null;
+try{
+  const card=JSON.parse(localStorage.getItem(cardKey));
+  if(card&&['m','n','d'].every(key=>typeof card[key]==='string'))savedCard=card;
+}catch{}
+const cardValue=key=>input.get(key)??(!location.hash?savedCard?.[key]:undefined);
+const field=(key,id)=>cardValue(key)?.replace(/[\r\n]+/g,' ').slice(0,$(id).maxLength).trim();
 let recipient=field('n','nameInput')||originalName;
 let dedication=field('d','dedicationInput')||originalDedication;
 const defaultNote=()=>"If I could tuck a little piece of this evening into your hands, it would be these flowers under a sky full of stars.\n\nI love you, "+recipient+". Even on the most ordinary days, you’re my favorite part.";
@@ -14,7 +22,7 @@ const order=input.get('b');
 let stems=order!==null&&order.length<=maxFlowers&&/^[rlc]*$/.test(order)
   ?Array.from(order,s=>species.find(name=>name[0]===s)):[...(ascii?lilies:initial)];
 let palette=/^[0123]$/.test(input.get('p'))?+input.get('p'):0;
-let message=input.get('m')?.trim().slice(0,500)||'';
+let message=cardValue('m')?.trim().slice(0,500)||'';
 const startAngle= (+input.get('a')%360||0)*Math.PI/180;
 let clearHistory,toastTimer;
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'-icon"/></svg>';
@@ -82,6 +90,14 @@ function fitHeading(){
   const factor=Math.min(1,available/(line.offsetWidth+1.24*em));
   if(factor<1)line.style.fontSize=(em*factor)+'px';
 }
+function saveCard(){
+  const card={n:recipient,d:dedication,m:message};
+  try{
+    localStorage.setItem(cardKey,JSON.stringify(card));
+    savedCard=card;
+    return true;
+  }catch{return false}
+}
 function updateHeading(){
   $('dedication').textContent=$('cardDedication').textContent=dedication;
   $('recipient').textContent=$('cardName').textContent=recipient;
@@ -116,6 +132,7 @@ $('headingForm').onsubmit=event=>{
   recipient=$('nameInput').value.trim();
   dedication=$('dedicationInput').value.trim();
   updateHeading();
+  if(savedCard&&message===savedCard.m)saveCard();
   sync();
   $('headingDialog').close();
 };
@@ -165,17 +182,31 @@ document.querySelectorAll('dialog').forEach(dialog=>dialog.onclick=e=>{
 });
 function editing(on){
   $('read').hidden=on;$('write').hidden=!on;
-  if(on){$('words').setCustomValidity('');$('words').value=message||defaultNote();$('words').focus();$('words').select()}
+  $('noteStatus').textContent='';
+  if(on){
+    $('words').setCustomValidity('');
+    $('words').value=message||defaultNote();
+    $('restoreNote').hidden=!savedCard?.m||savedCard.m===message;
+    $('words').focus();$('words').select();
+  }
 }
 $('note').onclick=()=>{scene.hold();editing(false);$('card').showModal()};
 $('edit').onclick=()=>editing(true);
+$('restoreNote').onclick=()=>{
+  $('words').value=savedCard.m;
+  $('words').setCustomValidity('');
+  $('words').focus();
+};
 $('cancel').onclick=()=>editing(false);
 $('words').oninput=()=>$('words').setCustomValidity('');
 $('write').onsubmit=e=>{
   e.preventDefault();
   const text=$('words').value.trim();
   if(!text){$('words').setCustomValidity('Write a note for '+recipient+'.');$('words').reportValidity();return}
-  message=text===defaultNote()?'':text;$('message').textContent=text;editing(false);sync();$('edit').focus();
+  message=text===defaultNote()?'':text;
+  $('message').textContent=text;
+  editing(false);sync();$('edit').focus();
+  $('noteStatus').textContent=saveCard()?'Saved in this browser. Share a new link to send this version.':'Browser storage is unavailable. Copy the share link to keep this note.';
 };
 
 $('share').onclick=()=>{
