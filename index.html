@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>To my very beautiful girl Cyrell ♡</title>
+  <meta name="description" content="A bouquet under the stars, made just for Cyrell. Turn the flowers and open your note.">
+  <meta name="theme-color" content="#100e2e">
+  <meta name="referrer" content="no-referrer">
+  <link rel="preload" as="font" href="assets/great-vibes-latin-400.woff2" type="font/woff2" crossorigin>
+  <link rel="icon" href="assets/bloom.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="share-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4m-6.6 7 6.6 4"/></symbol>
+    <symbol id="music-icon" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18.3" rx="3" ry="2.6"/><ellipse cx="18" cy="16.3" rx="3" ry="2.6"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="bin-icon" viewBox="0 0 24 24"><path d="M3.5 6.5h17m-15 0 .9 13a1.6 1.6 0 0 0 1.6 1.4h8a1.6 1.6 0 0 0 1.6-1.4l.9-13M9 6V3.5h6V6m-5 4v7m4-7v7"/></symbol>
+    <symbol id="plus-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="edit-icon" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="check-icon" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="turn-icon" viewBox="0 0 28 22"><path d="M10 17C5 16.4 2 14.2 2 11 2 7.9 7 5.6 14 5.6S26 8 26 11c0 2.7-3.7 5.2-10.6 5.7M19 13l-4.3 3.7L19 20"/></symbol>
+    <symbol id="spark" viewBox="0 0 20 28"><path fill="currentColor" stroke="none" d="M10 0C11.6 11.1 11.9 12 20 14 12 15.6 11.6 16.1 10 28 8.4 16.1 8 15.6 0 14 8.1 12 8.4 11.1 10 0Z"/></symbol>
+  </svg>
+  <main>
+    <div id="sky"></div>
+    <canvas id="fireflies" aria-hidden="true"></canvas>
+    <header>
+      <div class="brand"><img src="assets/bloom.svg" alt="">Bloom</div>
+      <div class="tools">
+        <button class="round" id="music" aria-pressed="false" aria-label="Play music" title="Play music">
+          <svg><use href="#music-icon"/></svg><span class="meter" hidden><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button class="pink" id="share"><svg><use href="#share-icon"/></svg>Share<span class="extended"> bouquet</span></button>
+      </div>
+    </header>
+    <h1><span class="dedication"><i></i>To my very beautiful girl<i></i></span>
+      <span class="name">Cyrell<svg aria-hidden="true" viewBox="0 0 53 52"><path d="M20 41C13 32-3 14 5 8 11 3 20 15 21 21 24 9 37-2 44 5 55 17 30 33 17 45" /></svg></span>
+    </h1>
+    <section id="stage" aria-label="3D bouquet">
+      <div id="aura"></div>
+      <canvas id="flowers" aria-label="Rotate the bouquet by dragging or using the arrow keys" tabindex="0"></canvas>
+      <div id="empty" hidden>Pick a flower to begin</div>
+      <button id="note" aria-label="Open note" aria-haspopup="dialog">
+        <span class="letter">
+          <span class="paper"></span>
+          <span class="heart"><svg viewBox="0 0 24 24"><path d="M12 22 2.7 13C-3.6 6.4 6-2.1 12 5.1 18-2.1 27.6 6.4 21.3 13Z"/></svg></span>
+          <svg class="glint"><use href="#spark"/></svg>
+          <svg class="glint"><use href="#spark"/></svg>
+          <svg class="glint"><use href="#spark"/></svg>
+        </span>
+        <span class="open-text">Open note</span>
+      </button>
+      <div id="hint"><svg><use href="#turn-icon"/></svg>Drag to rotate</div>
+    </section>
+    <div class="glass" id="dock">
+      <section class="plant">
+        <div class="row">
+          <h2>Plant a bloom</h2>
+          <span id="count" aria-live="polite">9 / 12</span>
+          <div class="actions">
+            <button id="undo" class="quiet" title="Undo last bloom" aria-label="Undo last bloom"><svg><use href="#undo-icon"/></svg></button>
+            <button id="clear" class="quiet" title="Clear bouquet" aria-label="Clear bouquet"><svg><use href="#bin-icon"/></svg></button>
+          </div>
+        </div>
+        <div class="choices" id="species"></div>
+      </section>
+      <div class="divider"></div>
+      <section class="palette">
+        <div class="row"><h2>Color palette</h2></div>
+        <div class="choices" id="palettes" role="group" aria-label="Color palette"></div>
+      </section>
+    </div>
+    <div id="toast" role="status"></div>
+  </main>
+  <dialog id="card" class="glass" aria-labelledby="dear">
+    <button class="close quiet" aria-label="Close"><svg><use href="#close-icon"/></svg></button>
+    <div class="decoration"><i></i>♡<i></i></div>
+    <h2 id="dear">To my very beautiful girl<br>Cyrell</h2>
+    <div id="read">
+      <p id="message" dir="auto"></p>
+      <button class="outline" id="edit"><svg><use href="#edit-icon"/></svg>Edit note</button>
+    </div>
+    <form id="write" hidden>
+      <textarea id="words" required maxlength="500" rows="6" aria-label="Note for Cyrell" dir="auto"></textarea>
+      <div class="bottom"><button type="button" class="outline" id="cancel">Cancel</button><button type="submit" class="pink">Save note</button></div>
+    </form>
+  </dialog>
+  <dialog id="sharing" class="glass" aria-labelledby="shareTitle">
+    <button class="close quiet" aria-label="Close"><svg><use href="#close-icon"/></svg></button>
+    <div class="decoration"><i></i>♡<i></i></div>
+    <h2 id="shareTitle">Share your bouquet</h2>
+    <p>Anyone with this link can open your bouquet and read your note.</p>
+    <input type="text" id="url" aria-label="Bouquet link" readonly>
+    <div class="bottom">
+      <button id="native" class="outline" hidden><svg><use href="#share-icon"/></svg>Share</button>
+      <button id="copy" class="pink"><svg><use href="#copy-icon"/></svg><span>Copy link</span></button>
+    </div>
+    <div role="status" id="copyStatus"></div>
+  </dialog>
+  <dialog id="confirm" class="glass" aria-labelledby="clearTitle">
+    <h2 id="clearTitle">Clear your bouquet?</h2>
+    <p>This removes all the flowers and keeps your note.</p>
+    <div class="bottom">
+      <button class="outline close">Cancel</button>
+      <button class="pink" id="clearAll">Clear flowers</button>
+    </div>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
