@@ -1,7 +1,7 @@
 import * as T from './vendor/three.js';
 import {SoftwareRenderer} from './software.js';
 import {Lettering} from './lettering.js';
-import {arrangedCount,textPlant,textFoliage,binding,knot,plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js?v=3';
+import {arrangedCount,textPlant,textFoliage,binding,knot,plant,bloom,foliage,ribbon,botanicalMaterial,palettes,haloMaterial,petalLights} from './flowers.js?v=4';
 
 const TAU=2*Math.PI, sin=Math.sin, cos=Math.cos;
 const {smoothstep,smootherstep}=T.MathUtils;
@@ -72,10 +72,10 @@ export class Garden{
     if(this.ascii){
       const viewWidth=Math.min(w,Math.ceil(h*1.05));
       this.letters.resize(viewWidth,h);
-      span=Math.max(8.98,6.46*h/viewWidth);side=viewWidth/h*span/2;offset=.24;
+      span=Math.max(9.04,6.60*h/viewWidth);side=viewWidth/h*span/2;offset=.27;
     }else{
       this.renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-      span=Math.max(7.67,7.38*h/w);side=w/h*span/2;offset=-.1;
+      span=Math.max(7.94,7.42*h/w);side=w/h*span/2;offset=.085;
     }
     Object.assign(this.camera,{left:-side,right:side,top:span/2+offset,bottom:-span/2+offset});
     this.camera.updateProjectionMatrix();
@@ -271,7 +271,10 @@ export class Garden{
     // frame as they sweep to either side on a narrow portrait screen.
     const turn=this.ascii?sin(yaw):0;
     this.world.position.x=-.88*turn**5;
-    this.world.scale.setScalar(1-.047*turn**2);
+    const diagonal=Math.abs(sin(2*yaw));
+    const tilt=Math.abs(this.pitch);
+    const margin=this.ascii?.047*turn**2+.057*diagonal:.035*diagonal+.166*tilt*diagonal;
+    this.world.scale.setScalar(1-margin);
     this.world.position.y=.047*sin(t*1.34);
     if(this.leaves){
       const age=t-(this.opened??-8);

@@ -1,4 +1,4 @@
-# Bloom for Cyrell
+# A bouquet for Cyrell
 
 [Open the bouquet](https://phillipmarcoperez101305-cyber.github.io/FOR-HER/)
 
@@ -8,14 +8,15 @@ Drag horizontally to rotate, drag vertically to tilt, or use the arrow keys with
 
 ## Make it yours
 
-- Choose **Customize** to plant roses, lilies and cosmos, up to 30 blooms. Larger bouquets follow a spiral to keep each bloom visible. Undo removes the last flower or restores a cleared bouquet.
+- Tap the dedication or name to edit both lines. Saving changes also updates the greeting on the card. Custom notes keep their wording.
+- Choose **Customize** to plant roses, lilies and cosmos, up to 30 flowers. Larger bouquets follow a spiral to keep each flower visible. Undo removes the last flower or restores a cleared bouquet.
 - Choose Sunset, Midnight Blue, Pastel Spring or Crimson. Switch between **ASCII** and **Classic 3D** to see the flowers as text or glowing petals at twilight.
-- Open the envelope to read or edit the note. Tap the music button to hear “Nights” by Frank Ocean. The Spotify player may offer a preview depending on your account and browser. Use **Open in Spotify** for the full track.
-- Use **Share bouquet** to copy a link with the style, flower order, palette, view and note saved in the URL fragment. Anyone with the link can read the message. Previously shared bouquets still open in the classic style.
+- Open the envelope to read or edit the note. “Thinkin Bout You” by Frank Ocean loops in the background. If the browser blocks autoplay, tap the bouquet to start the song. The music button pauses and resumes it.
+- Use **Share bouquet** to copy a link with the dedication, name, style, flower order, palette, view and note saved in the URL fragment. Anyone with the link can read the message. Previously shared bouquets still open in the classic style.
 
 ## Running locally
 
-Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. All bouquet assets and Three.js are included locally. The music button loads Spotify’s official embed on demand. No build step or database is required.
+Serve the repository root with a static web server such as `python3 -m http.server 3000`, then open http://localhost:3000. All bouquet assets and Three.js are included locally. The MP3 plays directly from the site. No build step or database is required.
 
 GitHub Pages serves the root of the `gh-pages` branch. Publish updates by fast-forwarding that branch to the tested commit on `main`.
 

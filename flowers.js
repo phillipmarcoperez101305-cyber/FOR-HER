@@ -271,15 +271,23 @@ function pivotPoint(i){
 // The square-root radial spacing gives each flower roughly equal area.
 // Vary depth and lean along the dome to keep the profile three-dimensional.
 function placement(layout,i,count){
-  if(count<=layout.length)return layout[i];
   const tall=layout===spray;
+  if(count<=layout.length){
+    const [x,y,z,dx,dy,dz,roll,base]=layout[i];
+    // Give the central blooms more room and keep the outer flowers tucked
+    // inside the frame as the bouquet turns.
+    const outer=Math.abs(x)>1.65;
+    const size=base*(outer?1.16:1.23);
+    const height=tall?y*1.09-.05:y*1.085-.12;
+    return [outer?x*.97:x,height,z,dx,dy,dz,roll,size];
+  }
   const angle=i*PI*(3-sqrt(5))+.86;
   const r=sqrt((i+.45)/count),u=r*cos(angle),v=r*sin(angle);
   const size=(tall?3.25:2.72)/sqrt(count)*(.97+.055*cos(i*2.1));
   const x=u*((tall?3.09:3.47)-size);
-  const y=(tall?.65:1.16)+v*((tall?3.13:2.23)-size);
+  const y=(tall?.58:1.11)+v*((tall?3.38:2.31)-size);
   const z=(tall?1.67:1.49)-(tall?1.99:1.73)*r*r-.58*v;
-  return [x,y,z,.77*u,.16+.52*v,1,angle+.32*cos(i),size];
+  return [x,y,z,.77*u,.16+.52*v,1,angle+.32*cos(i),size*1.2];
 }
 export function plant(material,type,i,palette,count,head=bloom(material,type,i,palette)){
   const [x,y,z,dx,dy,dz,roll,size]=placement(slots,i,count),base=pivotPoint(i);
